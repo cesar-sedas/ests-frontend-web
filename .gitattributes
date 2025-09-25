@@ -1,0 +1,35 @@
+# Fuerza a Git a manejar los finales de línea de forma consistente
+* text=auto eol=lf
+
+# Archivos de configuración y JSON siempre en LF
+*.js text eol=lf
+*.ts text eol=lf
+*.json text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+
+# Archivos de estilo
+*.css text eol=lf
+*.scss text eol=lf
+
+# Archivos de Vue
+*.vue text eol=lf
+
+# Archivos de configuración del proyecto
+*.env text eol=lf
+*.md text eol=lf
+
+# Binarios (no aplicar conversión de texto)
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.eot binary
+*.svg binary
+*.mp4 binary
+*.mp3 binary
+*.pdf binary
