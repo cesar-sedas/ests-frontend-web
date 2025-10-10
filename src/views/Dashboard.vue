@@ -42,11 +42,13 @@ onMounted(async () => {
     // Si no hay usuario, intenta traerlo desde backend
     if (!auth.user) {
       await auth.fetchUser()
+      // console.log('Usuario cargado desde backend:', auth.user)
     }
-
+    console.log('Usuario en store:', auth.user)
     // ✅ siempre asegura un rol activo
     if (!auth.activeRole && auth.user?.roles?.length) {
       auth.setActiveRole(auth.user.roles[0])
+      // console.log('Rol activo asignado:', auth.activeRole)
     }
   } catch (e) {
     auth.logout()

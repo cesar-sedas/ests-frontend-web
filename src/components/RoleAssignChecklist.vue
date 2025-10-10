@@ -49,6 +49,9 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import api from '../axios'
+import { useToastAlert } from '../composables/useToastAlert'
+
+const { toastSuccess, toastError } = useToastAlert()
 
 const props = defineProps({
   user: Object,
@@ -99,7 +102,8 @@ async function save() {
     emit('saved')
     close()
   } catch (e) {
-    alert(e.response?.data?.message || 'Error al guardar roles')
+    // alert(e.response?.data?.message || 'Error al guardar roles')
+    toastError(e.response?.data?.message || 'Error al guardar roles')
   } finally {
     saving.value = false
   }

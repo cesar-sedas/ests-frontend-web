@@ -102,6 +102,9 @@ import { Form, Field } from 'vee-validate'
 import * as yup from 'yup'
 import { useAuthStore } from '../stores/auth'
 import api from '../axios'
+import { useToastAlert } from '../composables/useToastAlert'
+
+const { toastSuccess, toastError } = useToastAlert()
 
 const auth = useAuthStore()
 const open = ref(false)
@@ -143,8 +146,10 @@ async function onSubmit() {
     auth.user.first_name = data.first_name
     auth.user.last_name = data.last_name
     close()
+    toastSuccess('Datos actualizados correctamente')
   } catch (e) {
-    alert(e.response?.data?.message || 'Error al guardar')
+    // alert(e.response?.data?.message || 'Error al guardar')
+    toastError(e.response?.data?.message || 'Error al guardar')
   } finally {
     saving.value = false
   }

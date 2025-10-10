@@ -82,6 +82,9 @@ import { ref, onMounted } from 'vue'
 import { Form, Field } from 'vee-validate'
 import * as yup from 'yup'
 import api from '../../axios'
+import { useConfirmModal } from '../../composables/useConfirmModal'
+
+const confirm = useConfirmModal()
 
 const centers = ref([])
 const roles   = ref([])
@@ -121,10 +124,11 @@ async function onSubmit(values) {
     sent.value = true
     setTimeout(() => sent.value = false, 4000)
   } catch (e) {
-    const errs = e.response?.data?.errors
+    const errs = e.response?.data?.message
     error.value = errs ? Object.values(errs).flat().join(' · ') : 'Error al crear'
   } finally {
     sending.value = false
   }
 }
+
 </script>

@@ -1,38 +1,40 @@
 <template>
   <div class="d-inline-block">
     <!-- Botón que despliega / esconde checklist -->
-    <button class="btn btn-sm btn-primary mb-2" @click="toggle = !toggle">
-      <i class="bi bi-person-plus"></i> Roles
+    <button class="btn btn-outline-primary btn-sm" @click="toggleRoleList">
+      <span v-if="loadingRoles" class="spinner-border spinner-border-sm me-2"></span>
+      Asignar roles
     </button>
 
-    <!-- Checklist (se muestra u oculta sin modal) -->
-    <div v-if="toggle" class="border rounded p-2 mb-2 bg-light">
-      <div
-        v-for="r in allowedRoles"
-        :key="r.id"
-        class="form-check mb-1"
-      >
-        <input
-          class="form-check-input"
-          type="checkbox"
-          :id="`chk-${user.id}-${r.id}`"
-          :checked="modelValue.includes(r.id)"
-          @change="toggleRole(r.id)"
-        />
-        <label class="form-check-label" :for="`chk-${user.id}-${r.id}`">
-          {{ r.role_name }}
-        </label>
+    <!-- Checklist de roles -->
+    <div v-if="showRoleList" class="card mt-2 p-2" style="width: 240px;">
+      <div v-if="roles.length === 0" class="text-center text-muted small py-2">
+        No hay roles disponibles
       </div>
-      <button class="btn btn-sm btn-success" :disabled="saving" @click="saveRoles">
+      <div v-else>
+        <div v-for="role in roles" :key="role.id" class="form-check">
+          <input
+            class="form-check-input"
+            type="checkbox"
+            :id="'role-' + role.id"
+            :value="role.id"
+            v-model="selectedRoles"
+            @change="updateUserRoles"
+          />
+          <label class="form-check-label" :for="'role-' + role.id">
+            {{ role.role_name }}
+          </label>
+        </div>
+      </div>
+      <!-- <button class="btn btn-sm btn-success" :disabled="saving || isLoadingRoles || !authStore.isAuthenticated || allowedRoles.length === 0" @click="saveRoles">
         <span v-if="saving" class="spinner-border spinner-border-sm me-1"></span>
         Guardar
-      </button>
+      </button> -->
     </div>
-
     <!-- Botones originales Aprobar / Rechazar -->
     <div class="btn-group btn-group-sm w-100" role="group">
       <button class="btn btn-outline-success" @click="$emit('approve')">
-        <i class="bi bi-check-circle"></i> Aprobar
+        <i class="bi bi-check-circle"></i> Activar
       </button>
       <button class="btn btn-outline-danger" @click="$emit('reject')">
         <i class="bi bi-x-circle"></i> Rechazar
@@ -41,51 +43,84 @@
   </div>
 </template>
 
-<script setup>
-import { ref, onMounted } from 'vue'
-import { useAuthStore } from '../stores/auth'
+<script>
+// import axios from 'axios';
 import api from '../axios'
 
-const props = defineProps({
-  user: Object,
-  modelValue: Array, // roles actuales del usuario (IDs)
-})
-const emit = defineEmits(['update:modelValue', 'saved', 'approve', 'reject'])
+export default {
+  name: "RoleAssignInLine",
 
-const auth = useAuthStore()
-const toggle = ref(false)
-const saving = ref(false)
-const allowedRoles = ref([])
+  props: {
+    userId: {
+      type: Number,
+      required: true,
+    },
+  },
 
-onMounted(async () => {
-  const { data } = await api.get('/roles')
-  allowedRoles.value = filterRoles(data)
-})
+  data() {
+    return {
+      roles: [],
+      selectedRoles: [],
+      showRoleList: false,
+      loadingRoles: false,
+    };
+  },
 
-function filterRoles(roles) {
-  const mine = auth.user?.roles?.map(r => r.role_name) ?? []
-  if (mine.includes('Supervisor')) return roles
-  if (mine.includes('Administrador')) return roles.filter(r => r.role_name !== 'Supervisor')
-  if (mine.includes('Director')) return roles.filter(r => ['Docente', 'Estudiante'].includes(r.role_name))
-  return []
-}
+  watch: {
+    // Watcher agregado para detectar cambios en userId
+    userId: {
+      immediate: true,
+      handler(newVal) {
+        if (newVal) {
+          this.loadRoles();
+        }
+      },
+    },
+  },
 
-function toggleRole(roleId) {
-  const current = [...props.modelValue]
-  const idx = current.indexOf(roleId)
-  idx === -1 ? current.push(roleId) : current.splice(idx, 1)
-  emit('update:modelValue', current)
-}
+  methods: {
+    toggleRoleList() {
+      this.showRoleList = !this.showRoleList;
+      if (this.showRoleList && this.roles.length === 0) {
+        this.loadRoles();
+      }
+    },
 
-async function saveRoles() {
-  saving.value = true
-  try {
-    await api.post(`/users/${props.user.id}/roles-sync`, { roles: props.modelValue })
-    emit('saved')
-  } catch (e) {
-    alert(e.response?.data?.message || 'Error al guardar roles')
-  } finally {
-    saving.value = false
-  }
-}
+    async loadRoles() {
+      try {
+        this.loadingRoles = true;
+
+        const [rolesResponse, userRolesResponse] = await Promise.all([
+          api.get("/roles"),
+          api.get(`/users/${this.userId}/roles`),
+        ])
+        // La API devuelve directamente un array
+        this.roles = rolesResponse.data;
+        console.log("Respuesta roles del usuario:", userRolesResponse.data);
+        this.selectedRoles = (userRolesResponse.data || []).map(r => r.id);
+
+      } catch (error) {
+        console.error("Error cargando roles:", error);
+      } finally {
+        this.loadingRoles = false;
+      }
+    },
+
+    async updateUserRoles() {
+      try {
+        await api.post(`/users/${this.userId}/roles`, {
+          roles: this.selectedRoles,
+        });
+      } catch (error) {
+        console.error("Error actualizando roles:", error);
+      }
+    },
+  },
+};
 </script>
+
+<style scoped>
+.card {
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+}
+</style>
