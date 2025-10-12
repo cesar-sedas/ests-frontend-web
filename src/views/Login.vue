@@ -15,6 +15,11 @@
         <small class="d-block text-center mt-3">
             ¿No tienes cuenta? <router-link :to="{name:'Register'}">Regístrate aquí</router-link>
         </small>
+        <small class="d-block text-center mt-2">
+          <router-link :to="{ name: 'ForgotPassword' }" class="text-decoration-none">
+            ¿Olvidaste tu contraseña?
+          </router-link>
+        </small>
       </form>
     </div>
   </div>
