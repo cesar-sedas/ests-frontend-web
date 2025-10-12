@@ -15,6 +15,11 @@
         <small class="d-block text-center mt-3">
             ¿No tienes cuenta? <router-link :to="{name:'Register'}">Regístrate aquí</router-link>
         </small>
+        <small class="d-block text-center mt-2">
+          <router-link :to="{ name: 'ForgotPassword' }" class="text-decoration-none">
+            ¿Olvidaste tu contraseña?
+          </router-link>
+        </small>
       </form>
     </div>
   </div>
@@ -24,7 +29,9 @@
 import { ref } from 'vue'
 import { useAuthStore } from '../stores/auth'
 import { useRouter } from 'vue-router'
+import { useToastAlert } from '../composables/useToastAlert'
 
+const { toastSuccess, toastError } = useToastAlert()
 const email = ref('')
 const password = ref('')
 const auth = useAuthStore()
@@ -39,13 +46,17 @@ async function handleLogin() {
     router.push('/dashboard')
   } catch (err) {
     if (err.response) {
-      console.error('❌ Error en login:', err.response.status, err.response.data)
+      console.error('Error en login, verifique sus datos', err.response.status, err.response.data)
+      toastError('Error en login, por favor verifique sus datos y que su cuenta esté activa', err.response.status, err.response.data)
     } else if (err.request) {
-      console.error('❌ Error en login: sin respuesta del servidor', err.request)
+      console.error('Error en login: sin respuesta del servidor', err.request)
+      toastError('Error en login: sin respuesta del servidor', err.request)
     } else {
-      console.error('❌ Error en login: mensaje:', err.message)
+      console.error('Error en login ', err.message)
+      toastError('Error en login ', err.message)
     }
-    alert('Credenciales incorrectas')
+    // alert('Credenciales incorrectas')
+    // toastError('Credenciales incorrectas')
   }
 }
 

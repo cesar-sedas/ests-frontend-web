@@ -72,6 +72,9 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import api from '../../axios'
+import { useToastAlert} from '../../composables/useToastAlert'
+
+const { toastError } = useToastAlert()
 
 const users = ref([])
 const search = ref('')
@@ -111,7 +114,8 @@ async function deleteUser() {
     users.value = users.value.filter(u => u.id !== selected.value.id)
     closeModal()
   } catch (e) {
-    alert(e.response?.data?.message || 'Error al eliminar')
+    // alert(e.response?.data?.message || 'Error al eliminar')
+    toastError(e.response?.data?.message || 'Error al eliminar')
   } finally {
     deleting.value = false
   }

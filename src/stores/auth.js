@@ -1,3 +1,4 @@
+// stores/auth.js
 import { defineStore } from 'pinia'
 import api from '../axios'
 
@@ -6,7 +7,13 @@ export const useAuthStore = defineStore('auth', {
     user: null,
     token: localStorage.getItem('token'),
     activeRole: null,
+    isLoadingUser: false,
   }),
+
+  getters: {
+    // Un getter más robusto para isAuthenticated
+    isAuthenticated: (state) => !!state.token && !!state.user && state.user.roles && state.user.roles.length > 0,
+  },
 
   actions: {
     setActiveRole(role) {
@@ -30,19 +37,19 @@ export const useAuthStore = defineStore('auth', {
         password: credentials.password
       })
 
-      console.log('🔑 TOKEN recibido:', data.access_token)
-      console.log('👤 Usuario recibido:', data.user)
+      // console.log('TOKEN recibido:', data.access_token)
+      // console.log('Usuario recibido:', data.user)
 
       this.token = data.access_token
       localStorage.setItem('token', this.token)
-      console.log('✅ Token guardado en localStorage')
+      // console.log('Token guardado en localStorage')
  
       if (data.user) {
         this.user = data.user
         this.loadActiveRole()
-        console.log('👤 Usuario cargado desde login:', this.user)
+        // console.log('Usuario cargado desde login:', this.user)
       } else {
-        console.log('🔄 Fetching user profile after login...')
+        // console.log('Fetching user profile after login...')
         await this.fetchUser()
       }
 
@@ -50,11 +57,41 @@ export const useAuthStore = defineStore('auth', {
     },
 
     async fetchUser() {
-      const { data } = await api.get('/auth/user-profile')
-      console.log('👤 Usuario cargado:', data)
-      this.user = data
-      this.loadActiveRole()
-      return data
+      if (!this.token || this.isLoadingUser) {
+        return;
+      }
+      this.isLoadingUser = true;
+      try {
+        const { data: userData } = await api.get('/auth/user-profile');
+        console.log('👤 AuthStore: Datos de usuario recibidos de la API:', userData);
+
+        // --- ¡CAMBIO CLAVE AQUÍ! ---
+        // En lugar de this.user = userData, vamos a asignar propiedades individualmente
+        // Esto asegura que Pinia mantenga la reactividad del objeto 'user'
+        // y que la propiedad 'roles' se establezca o actualice correctamente.
+        if (!this.user) { // Si el usuario es null, lo inicializamos
+          this.user = {};
+        }
+
+        // Asignar todas las propiedades del userData al objeto reactivo this.user
+        Object.assign(this.user, userData);
+
+        // Asegurarnos de que 'roles' siempre sea un array
+        if (!this.user.roles) {
+            this.user.roles = [];
+        }
+
+        console.log('👤 AuthStore: Usuario y roles después de asignación:', this.user.roles);
+
+        this.loadActiveRole();
+        return this.user;
+      } catch (error) {
+        console.error('AuthStore: Error al cargar el perfil de usuario:', error);
+        this.logout();
+        throw error;
+      } finally {
+        this.isLoadingUser = false;
+      }
     },
 
     async logout() {
@@ -63,6 +100,6 @@ export const useAuthStore = defineStore('auth', {
       this.activeRole = null
       localStorage.removeItem('token')
       localStorage.removeItem('activeRoleId')
-    },
+    },   
   },
 })

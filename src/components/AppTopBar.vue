@@ -27,22 +27,12 @@
         </select>
 
         <!-- Selector rol -->
-        <!-- <select
-        v-if="auth.user?.roles && auth.user.roles.length > 1"
-        v-model="selectedRole"
-        class="form-select form-select-sm w-auto"
-        > -->
-        <!-- <select
-        v-if="auth.user && auth.user.roles && auth.user.roles.length > 1"
-        v-model="selectedRole"
-        class="form-select form-select-sm w-auto"
-        > -->
         <select
-            v-if="auth.user?.roles?.length > 1"
-            v-model="selectedRole"
-            class="form-select form-select-sm w-auto"
-          >
-          <option v-for="r in auth.user.roles" :key="r.id" :value="r">
+          v-if="roles.length > 1"
+          v-model="selectedRole"
+          class="form-select form-select-sm w-auto"
+        >
+          <option v-for="r in roles" :key="r.id" :value="r">
             {{ r.role_name }}
           </option>
         </select>
@@ -57,7 +47,7 @@
 </template>
 
 <script setup>
-import { ref, computed, watch, onMounted } from 'vue'
+import { ref, computed, watch } from 'vue'
 import api from '../axios'
 import { useAuthStore } from '../stores/auth'
 import UserQuickEdit from './UserQuickEdit.vue'
@@ -68,10 +58,8 @@ const emit = defineEmits(['logout', 'changeCenter', 'changeRole'])
 const centers = ref([])
 const roles = ref([])
 const selectedCenter = ref(null)
-
 const auth = useAuthStore()
 
-// 🔑 computed con getter/setter para sincronizar con el store
 const selectedRole = computed({
   get: () => auth.activeRole,
   set: (role) => {
@@ -80,20 +68,33 @@ const selectedRole = computed({
   }
 })
 
+// ✅ Nuevo watcher reactivo — similar al RoleAssignInLine
+watch(
+  () => props.user?.id,
+  async (newUserId) => {
+    if (!newUserId) return
 
-onMounted(async () => {
-  // Centros asignados
-  const { data: c } = await api.get(`/users/${props.user.id}/work-centers`)
-  centers.value = c
-  selectedCenter.value = c[0]?.id
+    try {
+      // Centros asignados
+      const { data: c } = await api.get(`/users/${newUserId}/work-centers`)
+      centers.value = c
+      selectedCenter.value = c[0]?.id || null
+      emit('changeCenter', selectedCenter.value)
 
-  // Roles asignados
-  const { data: r } = await api.get(`/users/${props.user.id}/roles`)
-  roles.value = r
-  if (r.length) {
-    selectedRole.value = r[0] // ✅ ya funciona porque tiene setter
-  }
-})
+      // Roles asignados
+      const { data: r } = await api.get(`/users/${newUserId}/roles`)
+      roles.value = r
+
+      if (r.length) {
+        selectedRole.value = r[0]
+        console.log('Rol inicial seleccionado:', r[0])
+      }
+    } catch (err) {
+      console.error('Error cargando roles o centros:', err)
+    }
+  },
+  { immediate: true } // 👈 ejecuta la carga en cuanto el componente se monte
+)
 
 watch(selectedCenter, id => emit('changeCenter', id))
 </script>
